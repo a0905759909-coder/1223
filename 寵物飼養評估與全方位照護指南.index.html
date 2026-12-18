@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="canopy">
+  <title>寵物飼養前全維度評估與情境模擬</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&family=Noto+Sans+TC:wght@400;500;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (earth strata) */
+      --background: #faf6ef;
+      --surface-container-low: #f0eae0;
+      --surface-container: #e8e0d2;
+      --surface-container-high: #ddd3c2;
+
+      /* Ink */
+      --on-surface: #2a302b;
+      --on-surface-variant: #4a524b;
+
+      /* Lines */
+      --outline: #737872;
+      --outline-variant: #cbc5b8;
+
+      /* Accents */
+      --primary: #366948;
+      --on-primary: #ffffff;
+      --primary-container: #d8efe0;
+      --on-primary-container: #1f4d30;
+      --secondary: #5c635c;
+      --tertiary: #8f5822;
+      --tertiary-container: #f2d4a7;
+      --on-tertiary-container: #6e3f0c;
+      --error: #b83230;
+      --on-error: #ffffff;
+      --error-container: #f9dedc;
+      --on-error-container: #6e1615;
+
+      /* Data series */
+      --data-1: #366948;
+      --data-2: #8f5822;
+      --data-3: #a85438;
+      --data-4: #4b6b78;
+      --data-context: #b5b0a3;
+
+      /* Fonts */
+      --font-headline: 'Noto Sans TC', 'Literata', serif;
+      --font-body: 'Noto Sans TC', 'Nunito Sans', sans-serif;
+      --font-label: 'Geist Mono', 'Noto Sans TC', monospace;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-sm: 0.375rem;
+      --rounded-lg: 1rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --shadow-soft: 0 4px 20px rgb(42 48 43 / 0.06);
+      --shadow-soft-hover: 0 8px 28px rgb(42 48 43 / 0.09);
+      --border-soft: 1px solid rgb(203 197 184 / 0.65);
+      --focus-glow: 0 0 0 4px rgb(54 105 72 / 0.18);
+
+      /* Shared tokens */
+      --positive: #366948;
+      --warning: #8f5822;
+      --focus: #366948;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.35rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.08rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Layout measures */
+      --max-width: 1120px;
+      --sidebar-width: 310px;
+      --touch-min: 44px;
+      --ring-width: 3px;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: var(--ring-width) solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-glow);
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: var(--max-width);
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header & Masthead */
+    .masthead {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--border-soft);
+    }
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .kicker {
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      line-height: 1.18;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .lede {
+      font-size: var(--subhead-size);
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: var(--space-xs) 0 0 0;
+    }
+    .masthead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Canopy Almanac Stage Rhythm Strip */
+    .season-strip {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .strip-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .strip-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--secondary);
+    }
+    .strip-progress-text {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-sm);
+      font-variant-numeric: tabular-nums;
+    }
+    .season-cells {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .season-cell {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      min-height: var(--touch-min);
+      padding: 0 var(--space-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      border-radius: var(--rounded-sm);
+      border: 0;
+      background: var(--surface-container-high);
+      color: var(--secondary);
+      cursor: not-allowed;
+      opacity: 0.72;
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .season-cell.is-unlocked {
+      cursor: pointer;
+      opacity: 1;
+    }
+    .season-cell.is-unlocked:hover {
+      transform: translateY(-1px);
+      background: var(--surface-container);
+    }
+    .season-cell.is-prep {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      font-weight: 700;
+      opacity: 1;
+      cursor: pointer;
+    }
+    .season-cell.is-peak {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+      opacity: 1;
+      cursor: pointer;
+    }
+
+    /* Main Asymmetric Workspace Layout */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, var(--sidebar-width));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Cards (Canopy strata) */
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: 0;
+    }
+    .card.is-interactive {
+      box-shadow: var(--shadow-soft);
+      transition: box-shadow var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .card.is-leaf-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .card.is-ochre-callout {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .card.is-error-callout {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    /* Typography helpers */
+    h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 0 0 var(--space-sm) 0;
+      color: inherit;
+    }
+    h3 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 0 0 var(--space-sm) 0;
+      color: inherit;
+    }
+    p {
+      margin: 0 0 var(--space-md) 0;
+      max-width: 68ch;
+    }
+    p:last-child { margin-bottom: 0; }
+
+    .mono-num {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .key-figure {
+      font-family: var(--font-headline);
+      font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-sm);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      margin-bottom: var(--space-sm);
+    }
+    .stage-badge.is-sim {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: var(--touch-min);
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded);
+      border: 0;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+    }
+    .btn-secondary {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn-danger-armed {
+      background: var(--error);
+      color: var(--on-error);
+    }
+    .btn-sm {
+      min-height: var(--touch-min);
+      padding: var(--space-xs) var(--space-md);
+      font-size: var(--label-size);
+    }
+
+    /* Pet Profile Selector */
+    .pet-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .pet-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      min-height: var(--touch-min);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background: var(--background);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .pet-pill:hover {
+      background: var(--surface-container);
+      transform: translateY(-1px);
+    }
+    .pet-pill.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-soft);
+    }
+    .pet-pill-title {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .pet-pill-sub {
+      font-size: var(--label-size);
+      opacity: 0.88;
+    }
+
+    /* Question Blocks & Options */
+    .question-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .question-block {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      border: var(--border-soft);
+    }
+    .question-title {
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+    .question-hint {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-md) 0;
+    }
+    .option-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+    .option-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      width: 100%;
+      min-height: var(--touch-min);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background: var(--surface-container-low);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .option-btn:hover {
+      background: var(--surface-container);
+      transform: translateY(-1px);
+    }
+    .option-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .option-btn.is-correct-reveal {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .option-btn.is-warn-reveal {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      box-shadow: 0 0 0 2px var(--tertiary);
+    }
+    .option-btn.is-danger-reveal {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      box-shadow: 0 0 0 2px var(--error);
+    }
+    .option-marker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--rounded-sm);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+    .option-btn.is-selected .option-marker {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .option-content {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .option-label {
+      font-weight: 700;
+    }
+    .option-sub {
+      font-size: var(--label-size);
+      opacity: 0.85;
+    }
+
+    /* Slider + Number Dual Inputs */
+    .budget-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      background: var(--surface-container-low);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+    }
+    .input-label {
+      font-weight: 700;
+      color: var(--on-surface);
+      display: block;
+    }
+    .input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .range-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 36px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .num-field-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      width: 130px;
+      flex-shrink: 0;
+    }
+    .num-field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    input[type="number"] {
+      width: 100%;
+      min-height: var(--touch-min);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-sm);
+      border: var(--border-soft);
+      background: var(--background);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Feedback / Insight Callout */
+    .insight-box {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      border-left: 4px solid var(--primary);
+      font-size: var(--body-size);
+      animation: fadeSlideUp var(--dur-long) var(--ease-out);
+    }
+    .insight-box.is-warn {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border-left-color: var(--tertiary);
+    }
+    .insight-box.is-alert {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border-left-color: var(--error);
+    }
+    .insight-title {
+      font-weight: 700;
+      margin-bottom: var(--space-xs);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Simulation Scenario Header */
+    .scenario-brief {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      border-left: 4px solid var(--tertiary);
+      margin-bottom: var(--space-lg);
+    }
+    .scenario-quote {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      line-height: 1.6;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .cost-reference-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .cost-mini-tile {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-sm);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .cost-mini-label {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .cost-mini-val {
+      font-family: var(--font-label);
+      font-weight: 700;
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Stage Navigation Footer */
+    .stage-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: var(--border-soft);
+    }
+    .inline-status-msg {
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--error);
+      min-height: 20px;
+    }
+    .stage-footer-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-left: auto;
+    }
+
+    /* Sidebar Live Telemetry */
+    .sidebar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .mini-meter-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+    .mini-meter-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mini-meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+    .meter-track {
+      height: 8px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .meter-fill.is-warn { background: var(--tertiary); }
+    .meter-fill.is-low { background: var(--error); }
+
+    /* Result Dashboard (Stage 8) */
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-lg);
+    }
+    .score-hero-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-md);
+      margin: var(--space-sm) 0;
+    }
+    .score-big {
+      font-family: var(--font-headline);
+      font-size: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .tier-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-weight: 700;
+      font-size: var(--label-size);
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .tier-pill.is-warn {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .tier-pill.is-alert {
+      background: var(--error);
+      color: var(--on-error);
+    }
+
+    /* SVG Chart Container */
+    .chart-box {
+      width: 100%;
+      min-height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chart-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Action Plan & Checklist */
+    .action-plan-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .action-item {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border-left: 4px solid var(--tertiary);
+    }
+    .action-item.is-high-priority {
+      border-left-color: var(--error);
+    }
+    .action-item-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--tertiary);
+      margin-bottom: var(--space-xs);
+    }
+    .action-item.is-high-priority .action-item-tag {
+      color: var(--error);
+    }
+
+    .checklist-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .checklist-group-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .checklist-panel {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border: var(--border-soft);
+    }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      min-height: var(--touch-min);
+      padding: var(--space-xs) var(--space-xs);
+      border-bottom: var(--border-soft);
+      cursor: pointer;
+    }
+    .check-row:last-child { border-bottom: 0; }
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 3px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-text {
+      flex: 1;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    .check-row.is-checked .check-text {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+    .check-cost {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      display: block;
+    }
+
+    /* Footer Sources */
+    .sources-footer {
+      border-top: var(--border-soft);
+      padding-top: var(--space-md);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .stage-panel {
+      animation: fadeSlideUp var(--dur-long) var(--ease-out);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 860px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .card { padding: var(--space-md); }
+      .season-strip { padding: var(--space-sm) var(--space-md); }
+      .input-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .num-field-wrap { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <header class="masthead">
+      <div class="masthead-top">
+        <div>
+          <p class="kicker">台灣領養與飼養前自我評量系統 ・ 7 道關卡 ＋ 專屬報告書</p>
+          <h1>寵物飼養前全維度評估與情境模擬</h1>
+          <p class="lede">領養是一場長達 10 至 20 年的承諾。依序通過四項基礎維度評估與三道真實突發危機模擬，即時測出您的準備度指數，並生成專屬醫療預算試算、弱項改善方針與採買待辦清單。</p>
+        </div>
+        <div class="masthead-actions">
+          <button type="button" id="btn-reset-app" class="btn btn-secondary btn-sm" onclick="handleResetClick(this)">重新評估</button>
+        </div>
+      </div>
+
+      <!-- Canopy Almanac Stage Rhythm Strip -->
+      <nav class="season-strip" aria-label="評估關卡進度">
+        <div class="strip-meta">
+          <span class="strip-label">STAGE RHYTHM</span>
+          <span class="strip-progress-text" id="progress-badge">關卡 1 / 8</span>
+        </div>
+        <div class="season-cells" id="stage-strip-cells"></div>
+      </nav>
+    </header>
+
+    <main class="workspace-grid">
+      <!-- Primary Interactive Stage Canvas -->
+      <section id="stage-canvas" class="stage-panel" aria-live="polite"></section>
+
+      <!-- Live Telemetry & Reference Sidebar -->
+      <aside class="sidebar-stack" aria-label="即時評估側欄">
+        <div class="card">
+          <p class="kicker">即時準備度監測</p>
+          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
+            <span class="key-figure" id="side-total-score">0</span>
+            <span class="strip-label" id="side-pet-tag">尚未設定對象</span>
+          </div>
+          <p class="question-hint" style="margin-top:4px;">完成越多關卡，指數與弱項診斷越精準。</p>
+          <div class="mini-meter-list" id="side-meters"></div>
+        </div>
+
+        <div class="card" id="side-benchmark-card">
+          <p class="kicker">參考基準提醒</p>
+          <h3 id="side-bench-title">台灣毛孩真實開銷與法規</h3>
+          <div id="side-bench-body" style="font-size: var(--label-size); color: var(--on-surface-variant); display:flex; flex-direction:column; gap:8px;">
+            <p style="margin:0;">台灣寵物醫療<strong>無全民健保</strong>，急診手術與住院皆須全額自費或仰賴寵物險理賠。</p>
+            <p style="margin:0;">依《動物保護法》，棄養動物可處 <strong>NT$ 3 萬–15 萬元</strong>罰鍰；2026 年起家貓未植入晶片與寵物登記處 <strong>NT$ 3,000–15,000</strong> 罰鍰。</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="sources-footer">
+      <span>資料依據：農業部動物保護資訊網、臺北市及桃園市動物保護處認養與小動物飼養指南、Ashera Pet 領養指南、國泰產險養貓花費報告、璽玥生醫貓咪醫療指南、Peqaboo 寵物預算規劃指南（台灣 2025–2026 現行法規與物價水準）</span>
+      <span class="mono-num">進度自動儲存中</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // 1. DOMAIN DATA & GROUNDED CONTENT (Backtick strings for safety)
+    // =========================================================================
+    const STAGE_META = [
+      { id: 1, code: `01 時間`, title: `時間安排與長期陪伴`, group: `基礎維度 1/4`, isSim: false },
+      { id: 2, code: `02 經濟`, title: `經濟能力與醫療預備金`, group: `基礎維度 2/4`, isSim: false },
+      { id: 3, code: `03 環境`, title: `居住環境與同住者共識`, group: `基礎維度 3/4`, isSim: false },
+      { id: 4, code: `04 法規`, title: `照護常識與台灣動保法規`, group: `基礎維度 4/4`, isSim: false },
+      { id: 5, code: `05 急診`, title: `突發情境：深夜異物吞食手術`, group: `情境模擬 1/3`, isSim: true },
+      { id: 6, code: `06 租屋`, title: `突發情境：搬家房東拒絕寵物`, group: `情境模擬 2/3`, isSim: true },
+      { id: 7, code: `07 行為`, title: `突發情境：分離焦慮與夜間吠叫`, group: `情境模擬 3/3`, isSim: true },
+      { id: 8, code: `08 總評`, title: `準備度總評與專屬準備清單`, group: `評估報告`, isSim: false }
+    ];
+
+    const PET_PROFILES = {
+      cat: {
+        id: `cat`,
+        name: `貓咪`,
+        sub: `平均壽命 12–18 年・每月常態約 NT$ 1,700–3,600`,
+        monthlyRecMin: 1700,
+        monthlyRecMax: 3600,
+        defaultMonthly: 2600,
+        setupRec: `NT$ 9,000–16,000（含質感防護與跳台約 2–3 萬元）`,
+        emergencyRec: 35000,
+        dailyNeed: `每日至少 30–60 分鐘清潔貓砂、換水餵食與互動陪玩，並定期觀察尿塊大小與飲水量。`,
+        safetyFocus: `窗戶與陽台必裝防墜防護網、門玄關防衝出、收納線材防誤食。`
+      },
+      dog: {
+        id: `dog`,
+        name: `狗狗`,
+        sub: `平均壽命 10–16 年・體型越大食宿醫療開銷越高`,
+        monthlyRecMin: 2500,
+        monthlyRecMax: 4500,
+        defaultMonthly: 3500,
+        setupRec: `NT$ 10,000–20,000+（依體型差異較大）`,
+        emergencyRec: 45000,
+        dailyNeed: `每日需固定 1–2 次戶外散步排泄與嗅聞放電，連同餵食訓練約需 1–3 小時。`,
+        safetyFocus: `牽繩胸背帶妥善約束、防咬電線與門欄設置、外出不可用汽機車牽引。`
+      },
+      exotic: {
+        id: `exotic`,
+        name: `兔／鼠／鳥等特寵`,
+        sub: `部分壽命可逾 15–30 年・專科獸醫較少且少有寵物險`,
+        monthlyRecMin: 1200,
+        monthlyRecMax: 3000,
+        defaultMonthly: 2000,
+        setupRec: `NT$ 6,000–18,000（專用籠舍、溫濕度與照明維生設備）`,
+        emergencyRec: 30000,
+        dailyNeed: `每日更換墊料與牧草飲水、精準監控溫度濕度或水質，維持穩定作息。`,
+        safetyFocus: `專用保溫與過濾設備必備備品、事前確認住家附近「有看診該物種」之特寵專科醫院。`
+      }
+    };
+
+    const QUESTIONS = {
+      time: [
+        {
+          id: `t1`,
+          title: `您每天能穩定保留給毛孩的照護、清潔與陪伴時間有多少？`,
+          hint: `包含餵食、清理排泄物、互動陪玩，若養狗則含每日 1–2 次戶外散步。`,
+          options: [
+            { value: `high`, label: `每天穩定 1.5 小時以上`, sub: `能兼顧清潔、陪玩、散步與行為觀察`, score: 35 },
+            { value: `mid`, label: `每天約 30–60 分鐘（假日較多）`, sub: `平日工時較長，需精簡流程或視寵物類型調配`, score: 22 },
+            { value: `low`, label: `每天不到 30 分鐘，常需加班應酬`, sub: `可能導致互動不足、壓力或延誤察覺異常`, score: 8 }
+          ]
+        },
+        {
+          id: `t2`,
+          title: `面對 10 至 20 年（甚至更長）的照護承諾，當人生發生重大變動時您如何規劃？`,
+          hint: `搬家、換工作、結婚、懷孕生子或外派進修，都是台灣最常見的棄養風險點。`,
+          options: [
+            { value: `high`, label: `已將毛孩納入未來十年規劃`, sub: `伴侶／家人也認同不離不棄，生老病死皆負責到底`, score: 35 },
+            { value: `mid`, label: `大致願意負責，但部分變動仍不確定`, sub: `若遇外派或育兒，需再與家人溝通協調支援`, score: 20 },
+            { value: `low`, label: `暫時走一步算一步，沒想過十年後`, sub: `若未來環境不允許，可能會考慮重新送養`, score: 5 }
+          ]
+        },
+        {
+          id: `t3`,
+          title: `若臨時出差或旅遊超過 2 天，您有什麼照護備案？`,
+          hint: `優質寵物寄宿約 NT$ 300–600/日，或須信任的親友／到府保母協助。`,
+          options: [
+            { value: `high`, label: `已有信任親友支援，且已編列寄宿預算`, sub: `出門前已確定備案人選與聯絡方式`, score: 30 },
+            { value: `mid`, label: `打算到時候再找寵物旅館`, sub: `需提前預約並確認疫苗規定與毛孩適應度`, score: 18 },
+            { value: `low`, label: `多放幾天份乾糧與水讓牠自己在家`, sub: `極高風險：飲水變質、誤食或突發急症無人發現`, score: 4 }
+          ]
+        }
+      ],
+      finance: [
+        {
+          id: `f1`,
+          title: `迎接毛孩首月的「初期一次性必備支出」是否已備妥？`,
+          hint: `包含基礎用品、初診健檢、病毒篩檢、晶片登記、疫苗與絕育手術（約 NT$ 9,000–16,000 起，含防護與進階用品約 2–3 萬元）。`,
+          options: [
+            { value: `high`, label: `已獨立存妥 NT$ 20,000 以上安家預算`, sub: `可一次備齊必備用品、防護設備與完整初診健檢`, score: 25 },
+            { value: `mid`, label: `約有 NT$ 10,000 左右基本預算`, sub: `可完成基本醫療登記，進階用品須分批添購`, score: 16 },
+            { value: `low`, label: `希望領養或花費控制在 NT$ 5,000 內`, sub: `恐壓縮健檢、結紮或必要環境防護預算`, score: 5 }
+          ]
+        },
+        {
+          id: `f2`,
+          title: `面對台灣寵物「無全民健保」現況，您的醫療風險規劃屬於哪一種？`,
+          hint: `Peqaboo 與產險報告指出：保單通常為「先付款後理賠」，且確診後即列為「既往症」無法換保。`,
+          options: [
+            { value: `high`, label: `專款專用急難儲蓄 ＋ 審慎評估寵物險`, sub: `確認續保慢性病、自付額與先墊付現金流（特寵則專注儲蓄）`, score: 25 },
+            { value: `mid`, label: `只挑選保費最低的保單或邊養邊存`, sub: `須留意低價保單常設單項理賠上限或年期限制，老年易出現缺口`, score: 14 },
+            { value: `low`, label: `等以後毛孩真的生病再來想辦法`, sub: `屆時恐已成為既往症無法投保，且緊急治療往往得當天付款`, score: 4 }
+          ]
+        }
+      ],
+      env: [
+        {
+          id: `e1`,
+          title: `同住家人、伴侶或室友對養寵物的態度與過敏狀況如何？`,
+          hint: `飼養寵物是全家人的事，過敏與照顧分工沒談攏常導致家庭衝突。`,
+          options: [
+            { value: `high`, label: `全員充分共識、願意分擔且確認無過敏`, sub: `已共同討論清潔、開銷與看診分工`, score: 35 },
+            { value: `mid`, label: `大多同意，但還有人持保留態度或未測過敏`, sub: `建議接回家前先讓該成員實際接觸同物種並明確劃分責任`, score: 18 },
+            { value: `low`, label: `打算先斬後奏，帶回家大家就會喜歡了`, sub: `高風險：同住者排斥容易造成毛孩長期壓力或被迫送養`, score: 4 }
+          ]
+        },
+        {
+          id: `e2`,
+          title: `目前的居住權與社區／房東規範是否確定允許飼養？`,
+          hint: `租屋族搬家遇拒養是極常見困境，務必白紙黑字確認。`,
+          options: [
+            { value: `high`, label: `自有住宅且管委會允許／租約明文載明可養寵物`, sub: `居住穩定性高，無違約被趕風險`, score: 35 },
+            { value: `mid`, label: `房東口頭同意，但租約未明寫或近期可能搬家`, sub: `建議補簽寵物條款附約，並提前評估未來寵物友善房源租金`, score: 20 },
+            { value: `low`, label: `房東禁止飼養，但想低調偷偷養看看`, sub: `一旦被發現恐須立即搬遷或面臨違約賠償，對毛孩極度危險`, score: 4 }
+          ]
+        },
+        {
+          id: `e3`,
+          title: `居家安全防護與清潔通風環境準備得如何？`,
+          hint: `依物種包含：窗戶陽台防護網（防貓墜樓）、門欄防暴衝、電線與細小異物收納、或特寵溫控過濾設備。`,
+          options: [
+            { value: `high`, label: `已規劃並準備於接回前安裝完畢`, sub: `通風乾燥（防黴菌皮膚病）與毒物／異物隔離皆已檢視`, score: 30 },
+            { value: `mid`, label: `大概知道要收東西，還沒研究防護網或圍欄`, sub: `建議接回家「前」就完成硬體防護，避免首週發生意外`, score: 16 },
+            { value: `low`, label: `我家毛孩應該很乖，不會跳窗或亂咬東西`, sub: `新環境焦慮或好奇心極易引發墜樓與吞食異物急診`, score: 4 }
+          ]
+        }
+      ],
+      law: [
+        {
+          id: `l1`,
+          title: `【寵物登記新制】自 2026 年 1 月 1 日起，若未替家貓植入晶片並完成寵物登記，依規可能面臨多少罰鍰？`,
+          options: [
+            { value: `a`, label: `NT$ 3,000 至 15,000 元`, correct: true },
+            { value: `b`, label: `免罰，只有狗狗需要強制登記`, correct: false },
+            { value: `c`, label: `僅口頭勸導，不會開罰`, correct: false }
+          ],
+          explain: `台灣已將家貓納入強制寵物登記對象！新生犬貓須於出生後 4 個月內完成晶片植入與登記；自 2026/1/1 起家貓未辦寵登可處 NT$ 3,000–15,000 罰鍰。轉讓或搬家地址異動須於 1 個月內變更，遺失須於 5 日內申報。`
+        },
+        {
+          id: `l2`,
+          title: `【絕育規範】一般犬貓飼主若未依法為寵物絕育，也未申報免絕育及繁殖管理說明，最高可處多少罰鍰？`,
+          options: [
+            { value: `a`, label: `NT$ 1,000 至 3,000 元`, correct: false },
+            { value: `b`, label: `NT$ 50,000 至 250,000 元`, correct: true },
+            { value: `c`, label: `只要不生小貓小狗就完全不用申報`, correct: false }
+          ],
+          explain: `依《動物保護法》，一般飼主皆須為犬貓絕育；若因健康因素不適合手術須檢附獸醫師證明向主管機關申報免絕育，否則面臨 NT$ 5 萬–25 萬元罰鍰。私人飼主亦不得未經許可販售繁殖出的幼犬幼貓。`
+        },
+        {
+          id: `l3`,
+          title: `【狂犬病疫苗新制】自 2025 年 7 月 1 日起，哪種情況的「室內家貓」符合有條件免強制施打狂犬病疫苗？`,
+          options: [
+            { value: `a`, label: `完全飼養於防逃脫室內，且外出全程使用防頭肢尾伸出的箱籠／推車`, correct: true },
+            { value: `b`, label: `只要用牽繩帶去公園散步就不用打`, correct: false },
+            { value: `c`, label: `住公寓 3 樓以上、只在開放式陽台活動就不用打`, correct: false }
+          ],
+          explain: `農業部防檢署自 2025/7/1 起有條件放寬完全室內貓免強制施打狂犬病疫苗（避免注射部位肉瘤風險）；但若會放養庭院、開放陽台、牽繩外出或需寄宿／出國，仍須依規施打與確認。`
+        },
+        {
+          id: `l4`,
+          title: `【緊急醫療常識】發現毛孩突然頻尿蹲廁所卻尿不出來、精神極差或持續嘔吐時，應優先如何處理？`,
+          options: [
+            { value: `a`, label: `先餵半顆人類止痛藥或腸胃藥觀察到明天`, correct: false },
+            { value: `b`, label: `立刻聯絡事先查好的動物醫院或 24 小時夜間急診`, correct: true },
+            { value: `c`, label: `等週末有空再看診，避免夜間急診掛號費太貴`, correct: false }
+          ],
+          explain: `公貓尿道阻塞或急症延誤數小時即可能致命！切勿自行餵食人類藥物（對犬貓具高度毒性）。接毛孩回家前，就應將住家附近友善醫院與 24 小時急診電話存入手機。`
+        }
+      ]
+    };
+
+    const SIMULATIONS = {
+      5: {
+        key: `simMedical`,
+        badge: `情境模擬 1 / 3 ・ 突發急診`,
+        title: `深夜異物吞食與 NT$ 42,000 手術帳單`,
+        story: `週六深夜 11 點，毛孩突然連續乾嘔、拒絕進食且腹部緊繃。你緊急送到 24 小時動物醫院，X 光與超音波顯示疑似誤食塑膠或線狀異物造成腸道阻塞。獸醫建議今晚立即手術取出，含術前血檢、氣體麻醉、開刀與術後住院 3 天，預估總費用約 NT$ 42,000，院方當晚需先預繳 NT$ 20,000 訂金。`,
+        benchmarks: [
+          { label: `夜間急診與檢驗`, val: `NT$ 3,000–6,000+` },
+          { label: `異物取出腸胃手術`, val: `NT$ 30,000–50,000+` },
+          { label: `24 小時重症住院/日`, val: `約 NT$ 10,000` }
+        ],
+        options: [
+          {
+            value: `best`,
+            label: `立即授權手術，動用專款「緊急醫療預備金」繳交訂金`,
+            sub: `並向院方索取書面報價單確認麻醉監控與止痛項目；若有保寵物險再檢附正本單據申請理賠。`,
+            score: 100,
+            tone: `ok`,
+            feedbackTitle: `最佳應變：守住黃金搶救時間與財務防線`,
+            feedbackText: `腸胃道異物阻塞若拖延，極易惡化為腸穿孔與腹膜炎，治療費用將從數萬元飆升至十數萬元且危及生命。事先備妥獨立預備金（即使已投保也需應付「先付款後理賠」與自付額），能讓你在關鍵時刻毫不猶豫救命。`
+          },
+          {
+            value: `mid`,
+            label: `刷卡分期支付搶救，但決定接下來半年停止驅蟲與年度健檢來省錢`,
+            sub: `先把眼前急診撐過去，日常預防支出之後再說。`,
+            score: 55,
+            tone: `warn`,
+            feedbackTitle: `警示：刷卡應急可行，但切勿刪減「預防性照護」`,
+            feedbackText: `願意立即就醫值得肯定，但 Peqaboo 臨床預算原則明確指出：預防性照護（驅蟲、疫苗、飲食）是成本最低的防線，刪減它們反而更容易誘發寄生蟲或傳染病的高額帳單。手頭緊繃時應刪減玩具、零食或美容頻率，而非醫療預防。`
+          },
+          {
+            value: `bad`,
+            label: `覺得急診報價太貴，先帶回家觀察兩天，或上網找人用腸胃藥／偏方催吐`,
+            sub: `希望毛孩自己把異物吐出來或拉出來。`,
+            score: 15,
+            tone: `alert`,
+            feedbackTitle: `高風險危機：延誤與自行用藥恐致命`,
+            feedbackText: `誤食線狀或尖銳異物催吐可能撕裂食道，人類藥物更可能造成急性肝腎衰竭；依《動物保護法》，飼主對罹病或受傷動物負有提供必要醫療之責任。接毛孩前預留專屬緊急醫療預備金，正是為了避免被迫做出妥協生命的決定。`
+          }
+        ]
+      },
+      6: {
+        key: `simHousing`,
+        badge: `情境模擬 2 / 3 ・ 租屋變動`,
+        title: `搬家遇上房東明確拒絕養寵物`,
+        story: `飼養滿一年後，你因為工作調動必須在 30 天內搬家。理想通勤圈內租金合理的物件，房東全部明確標註「禁養寵物」；而少數願意讓步的寵物友善社區，每月租金比原預算高出 NT$ 3,500，且要求加收半個月寵物清潔保證金。`,
+        benchmarks: [
+          { label: `寵物友善租屋溢價`, val: `常高出 10%–20%` },
+          { label: `違規棄養法定罰鍰`, val: `NT$ 30,000–150,000` },
+          { label: `搬家後寵登變更期限`, val: `1 個月內主動更新` }
+        ],
+        options: [
+          {
+            value: `best`,
+            label: `拉長通勤半徑並調整生活開銷來吸收租金差額，主動提出「寵物履歷」`,
+            sub: `附上晶片登記、絕育與定期驅蟲疫苗證明，以及居家防護計畫向房東爭取簽立正式寵物條款，搬家後 1 個月內更新寵登地址。`,
+            score: 100,
+            tone: `ok`,
+            feedbackTitle: `最佳應變：以長期承諾與透明溝通換取穩定住所`,
+            feedbackText: `租屋搬家是台灣寵物棄養的首要導火線。把「寵物友善租金溢價」納入長期財務緩衝，並用絕育、晶片與居家管理證明展現負責任飼主形象，大幅提高屋主點頭機率。`
+          },
+          {
+            value: `mid`,
+            label: `先簽禁寵租約，趁半夜把毛孩放進外出籠偷偷搬進去`,
+            sub: `想說做好隔音與防抓，應該不會被房東或鄰居發現。`,
+            score: 35,
+            tone: `alert`,
+            feedbackTitle: `高風險危機：違約偷養將使你與毛孩陷入隨時被驅逐的恐慌`,
+            feedbackText: `一旦毛孩吠叫、看診進出或修繕時被發現，房東可依法終止租約並扣留押金，屆時你將面臨更倉促、無退路的二次搬遷壓力，極易演變成棄養風險。`
+          },
+          {
+            value: `bad`,
+            label: `考量租金壓力與找房太辛苦，決定上網發文「因搬家忍痛割愛送養」`,
+            sub: `若一直找不到合適領養人，再看要怎麼安置。`,
+            score: 15,
+            tone: `alert`,
+            feedbackTitle: `違反終生承諾原則，且面臨法律紅線`,
+            feedbackText: `搬家絕非合理放棄飼養的理由。若在未妥善媒合且簽署正式認養合約前隨意丟棄或推給公部門收容，依《動物保護法》第 5 條第 3 項可處 NT$ 3 萬至 15 萬元罰鍰，更會對與你建立依附關係的毛孩造成嚴重心理創傷。`
+          }
+        ]
+      },
+      7: {
+        key: `simBehavior`,
+        badge: `情境模擬 3 / 3 ・ 行為考驗`,
+        title: `分離焦慮、夜間嚎叫與抓咬傢俱`,
+        story: `接回毛孩的第 3 週，牠尚未完全適應新環境：你上班時牠會在門邊焦慮吠叫與抓門，並啃咬沙發邊角與延長線；到了半夜又連續哀鳴。同住室友開始抱怨睡眠不足，鄰居也貼紙條提醒噪音問題。`,
+        benchmarks: [
+          { label: `新環境適應觀察期`, val: `通常需 2–4 週以上` },
+          { label: `優先排查項目`, val: `生理疼痛與環境壓力` },
+          { label: `專業支援管道`, val: `獸醫 ＋ 正向行為諮詢師` }
+        ],
+        options: [
+          {
+            value: `best`,
+            label: `先就醫排除生理不適，再調整環境豐富化與正向減敏訓練`,
+            sub: `先檢查是否因泌尿道、腸胃或牙痛導致嚎叫；同時加裝防咬電線套、調整日間放電陪玩，必要時預約專業寵物行為諮詢師，並主動向鄰居致意說明改善期程。`,
+            score: 100,
+            tone: `ok`,
+            feedbackTitle: `最佳應變：先醫病再調行為，用科學與耐心度過磨合期`,
+            feedbackText: `許多「亂尿、突然哀鳴或焦躁破壞」其實源自身體疼痛或環境安全感不足。先由獸醫排除疾病，再透過環境管理（藏食玩具、垂直空間、遮蔽防護）與正向訓練，絕大多數行為問題都能穩定改善。`
+          },
+          {
+            value: `mid`,
+            label: `買止吠／懲罰項圈，或只要牠半夜叫就大聲喝斥並關進窄小黑籠`,
+            sub: `認為讓毛孩知道怕，就能快速立下規矩。`,
+            score: 30,
+            tone: `alert`,
+            feedbackTitle: `反效果危機：懲罰只會惡化焦慮與攻擊行為`,
+            feedbackText: `分離焦慮本質上是恐懼與不安，打罵、喝斥或長期關在狹小空間禁閉會讓壓力荷爾蒙飆升，導致更嚴重的破壞、自殘甚至攻擊飼主。切勿使用傷害身心的懲罰工具。`
+          },
+          {
+            value: `bad`,
+            label: `每天下班看到沙發被咬就崩潰，認為彼此個性不合直接要求退養`,
+            sub: `覺得自己當初太衝動，沒有耐心再磨合下去。`,
+            score: 15,
+            tone: `warn`,
+            feedbackTitle: `磨合期退縮：請在決定領養前預留行為教養耐心`,
+            feedbackText: `毛孩剛換環境前幾週的試探與焦慮非常正常，頻繁退養轉手會讓牠對人類更不信任。領養前若已知工作與同住環境無法承受 1–2 個月適應期，建議先從擔任短期中途志工開始體驗。`
+          }
+        ]
+      }
+    };
+
+    const CHECKLIST_TEMPLATES = {
+      cat: {
+        essential: [
+          { id: `c_bowl`, text: `陶瓷／不鏽鋼食碗與多個水碗（建議搭配流動飲水機提升喝水意願）`, cost: `NT$ 300–1,300` },
+          { id: `c_litter`, text: `足夠大的貓砂盆（建議 N+1 個）與貓砂（礦砂／豆腐砂）`, cost: `NT$ 300–500/月` },
+          { id: `c_carrier`, text: `堅固硬殼雙開門外出籠（防頭肢尾伸出，看診免抓出）`, cost: `NT$ 400–1,500` },
+          { id: `c_food`, text: `依年齡挑選的優質主食乾糧與主食罐頭`, cost: `NT$ 1,000–2,500/月` },
+          { id: `c_mesh`, text: `全屋窗戶與陽台防墜防護網、電線保護套`, cost: `NT$ 500–1,000+` },
+          { id: `c_scratch`, text: `瓦楞紙／麻繩貓抓板與寵物專用無香精洗碗精`, cost: `NT$ 400–600` }
+        ],
+        recommended: [
+          { id: `c_tree`, text: `穩固貓跳台與有安全感的躲藏貓窩`, cost: `NT$ 2,000–3,000` },
+          { id: `c_groom`, text: `貓毛梳、寵物指甲剪、貓用牙膏牙刷（預防牙結石）`, cost: `NT$ 550–1,200` },
+          { id: `c_toy`, text: `逗貓棒、藏食玩具與排毛輔助品`, cost: `NT$ 200–500` },
+          { id: `c_feeder`, text: `定時定量自動餵食器（適合忙碌上班族）`, cost: `NT$ 2,000–4,000` }
+        ]
+      },
+      dog: {
+        essential: [
+          { id: `d_bowl`, text: `依體型選擇之止滑食碗與飲水碗`, cost: `NT$ 300–800` },
+          { id: `d_walk`, text: `合身防暴衝胸背帶、項圈、牽繩與撿便袋`, cost: `NT$ 600–1,800` },
+          { id: `d_food`, text: `依年齡與體型挑選之優質犬糧`, cost: `NT$ 1,200–3,000/月` },
+          { id: `d_bed`, text: `透氣支撐性佳的狗窩或睡墊`, cost: `NT$ 600–2,000` },
+          { id: `d_pad`, text: `寵物尿墊（室內如廁訓練）或定時外出排泄規劃`, cost: `NT$ 300–600/月` }
+        ],
+        recommended: [
+          { id: `d_crate`, text: `外出運輸籠或室內安全圍欄（避免獨處誤食）`, cost: `NT$ 1,200–3,500` },
+          { id: `d_toy`, text: `耐咬咀嚼玩具、嗅聞墊與訓練用小零食`, cost: `NT$ 400–1,000` },
+          { id: `d_groom`, text: `針梳、指甲剪、犬用洗毛精與潔牙工具`, cost: `NT$ 600–1,500` },
+          { id: `d_gate`, text: `玄關防衝出安全門欄與電線保護套`, cost: `NT$ 800–1,500` }
+        ]
+      },
+      exotic: {
+        essential: [
+          { id: `e_cage`, text: `符合該物種活動空間需求之專用籠舍或飼養箱`, cost: `NT$ 2,000–6,000` },
+          { id: `e_food`, text: `物種專用飼料、牧草與關鍵營養品`, cost: `NT$ 800–2,000/月` },
+          { id: `e_water`, text: `穩固不漏水之專用飲水器或水碗`, cost: `NT$ 200–600` },
+          { id: `e_bedding`, text: `無粉塵安全墊料或腳踏墊（視動物種類）`, cost: `NT$ 300–800/月` },
+          { id: `e_life`, text: `維持生命必須之保溫燈／加溫墊／照明與備用零件`, cost: `NT$ 1,000–3,500` }
+        ],
+        recommended: [
+          { id: `e_chew`, text: `安全磨牙木／牧草磚（齧齒類與兔科必備）`, cost: `NT$ 200–500` },
+          { id: `e_carrier`, text: `透氣穩固小型動物外出提袋或運輸箱（就醫用）`, cost: `NT$ 500–1,200` },
+          { id: `e_hygro`, text: `溫濕度計與專用清潔消毒用品`, cost: `NT$ 300–800` }
+        ]
+      },
+      medicalLegal: [
+        { id: `m_vet`, text: `帶回前後安排「基礎理學健檢」與傳染病篩檢（勿僅憑外觀判斷）`, cost: `NT$ 2,000–3,000` },
+        { id: `m_chip`, text: `確認或完成「晶片植入與寵物登記」（犬貓出生 4 個月內；家貓 2026 起未辦開罰）`, cost: `NT$ 800–1,300` },
+        { id: `m_neuter`, text: `評估預約「絕育手術」（未絕育且未申報免絕育最高罰 25 萬）`, cost: `NT$ 2,500–4,000` },
+        { id: `m_vax`, text: `保留疫苗手冊，由獸醫規劃核心疫苗、體內外驅蟲與狂犬病疫苗`, cost: `NT$ 1,000–2,000` },
+        { id: `m_er`, text: `查好住家附近友善醫院與「24 小時夜間急診」地址電話存入手機`, cost: `NT$ 0（無價）` },
+        { id: `m_fund`, text: `開立獨立「緊急醫療預備金帳戶」並設定發薪日自動轉帳`, cost: `建議 NT$ 30,000–50,000 目標` },
+        { id: `m_contract`, text: `若為認養，與送養人確認並簽署完整「認養合約書」與轉讓登記`, cost: `1 個月內辦妥變更` }
+      ]
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    function createDefaultState() {
+      return {
+        currentStage: 1,
+        maxUnlockedStage: 1,
+        petType: `cat`,
+        answers: {
+          t1: null, t2: null, t3: null,
+          monthlyBudget: 2600,
+          emergencyReserve: 30000,
+          f1: null, f2: null,
+          e1: null, e2: null, e3: null,
+          l1: null, l2: null, l3: null, l4: null,
+          simMedical: null,
+          simHousing: null,
+          simBehavior: null
+        },
+        checklistChecked: {},
+        activeChecklistTab: `all`
+      };
+    }
+
+    let appState = createDefaultState();
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (err) {
+        // Non-fatal in preview environments
+      }
+    }
+
+    async function restoreState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            const fresh = createDefaultState();
+            appState = {
+              currentStage: typeof saved.currentStage === 'number' ? Math.min(8, Math.max(1, saved.currentStage)) : 1,
+              maxUnlockedStage: typeof saved.maxUnlockedStage === 'number' ? Math.min(8, Math.max(1, saved.maxUnlockedStage)) : 1,
+              petType: PET_PROFILES[saved.petType] ? saved.petType : `cat`,
+              answers: Object.assign({}, fresh.answers, saved.answers || {}),
+              checklistChecked: saved.checklistChecked && typeof saved.checklistChecked === 'object' ? saved.checklistChecked : {},
+              activeChecklistTab: saved.activeChecklistTab || `all`
+            };
+          }
+        }
+      } catch (err) {
+        appState = createDefaultState();
+      }
+    }
+
+    // =========================================================================
+    // 3. SCORING ENGINE (6 Dimensions + Overall Readiness Index 0-100)
+    // =========================================================================
+    function getOptionScore(groupKey, qId, val) {
+      if (!val) return 0;
+      const q = (QUESTIONS[groupKey] || []).find(item => item.id === qId);
+      if (!q) return 0;
+      const opt = q.options.find(o => o.value === val);
+      return opt ? opt.score : 0;
+    }
+
+    function computeScores() {
+      const profile = PET_PROFILES[appState.petType] || PET_PROFILES.cat;
+      const ans = appState.answers;
+
+      // 1. Time (0-100)
+      const timeAnswered = ans.t1 && ans.t2 && ans.t3;
+      const timeScore = getOptionScore(`time`, `t1`, ans.t1)
+        + getOptionScore(`time`, `t2`, ans.t2)
+        + getOptionScore(`time`, `t3`, ans.t3);
+
+      // 2. Finance (0-100): Monthly (25) + Reserve (25) + f1 (25) + f2 (25)
+      const mVal = Number(ans.monthlyBudget) || 0;
+      let monthlyPts = 0;
+      if (mVal >= profile.monthlyRecMin) {
+        monthlyPts = 25;
+      } else if (mVal >= profile.monthlyRecMin * 0.7) {
+        monthlyPts = 15;
+      } else {
+        monthlyPts = 6;
+      }
+      const rVal = Number(ans.emergencyReserve) || 0;
+      let reservePts = 0;
+      if (rVal >= profile.emergencyRec) {
+        reservePts = 25;
+      } else if (rVal >= 15000) {
+        reservePts = 15;
+      } else if (rVal >= 5000) {
+        reservePts = 8;
+      } else {
+        reservePts = 2;
+      }
+      const finScore = monthlyPts + reservePts
+        + getOptionScore(`finance`, `f1`, ans.f1)
+        + getOptionScore(`finance`, `f2`, ans.f2);
+
+      // 3. Environment (0-100)
+      const envScore = getOptionScore(`env`, `e1`, ans.e1)
+        + getOptionScore(`env`, `e2`, ans.e2)
+        + getOptionScore(`env`, `e3`, ans.e3);
+
+      // 4. Law & Care (0-100): 4 questions x 25
+      let lawScore = 0;
+      QUESTIONS.law.forEach(q => {
+        const chosen = ans[q.id];
+        if (chosen) {
+          const opt = q.options.find(o => o.value === chosen);
+          if (opt && opt.correct) lawScore += 25;
+          else lawScore += 5;
+        }
+      });
+
+      // 5. Crisis Simulations
+      function simPts(stageNum) {
+        const sim = SIMULATIONS[stageNum];
+        const v = ans[sim.key];
+        if (!v) return 0;
+        const opt = sim.options.find(o => o.value === v);
+        return opt ? opt.score : 0;
+      }
+      const simMedScore = simPts(5);
+      const simHouseScore = simPts(6);
+      const simBehavScore = simPts(7);
+
+      // Composite Readiness Index (weighted across 4 pillars + 3 crisis sims)
+      const total = Math.round(
+        timeScore * 0.16 +
+        finScore * 0.22 +
+        envScore * 0.18 +
+        lawScore * 0.14 +
+        simMedScore * 0.12 +
+        simHouseScore * 0.09 +
+        simBehavScore * 0.09
+      );
+
+      const dims = [
+        { key: `time`, label: `時間與陪伴`, score: timeScore, ready: Boolean(timeAnswered) },
+        { key: `finance`, label: `經濟與預備金`, score: finScore, ready: Boolean(ans.f1 && ans.f2) },
+        { key: `env`, label: `居住與共識`, score: envScore, ready: Boolean(ans.e1 && ans.e2 && ans.e3) },
+        { key: `law`, label: `法規與照護`, score: lawScore, ready: Boolean(ans.l1 && ans.l2 && ans.l3 && ans.l4) },
+        { key: `simMed`, label: `急診應變力`, score: simMedScore, ready: Boolean(ans.simMedical) },
+        { key: `simLife`, label: `租屋與行為韌性`, score: Math.round((simHouseScore + simBehavScore) / 2), ready: Boolean(ans.simHousing && ans.simBehavior) }
+      ];
+
+      return { total, dims, timeScore, finScore, envScore, lawScore, simMedScore, simHouseScore, simBehavScore };
+    }
+
+    // =========================================================================
+    // 4. STAGE VALIDATION & NAVIGATION HANDLERS (All Hoisted Functions)
+    // =========================================================================
+    function isStageComplete(stageNum) {
+      const a = appState.answers;
+      if (stageNum === 1) return Boolean(a.t1 && a.t2 && a.t3);
+      if (stageNum === 2) return Boolean(a.f1 && a.f2);
+      if (stageNum === 3) return Boolean(a.e1 && a.e2 && a.e3);
+      if (stageNum === 4) return Boolean(a.l1 && a.l2 && a.l3 && a.l4);
+      if (stageNum === 5) return Boolean(a.simMedical);
+      if (stageNum === 6) return Boolean(a.simHousing);
+      if (stageNum === 7) return Boolean(a.simBehavior);
+      return true;
+    }
+
+    function goToStage(stageNum) {
+      if (stageNum < 1 || stageNum > 8) return;
+      if (stageNum > appState.maxUnlockedStage) return;
+      appState.currentStage = stageNum;
+      persistState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function advanceStage() {
+      const cur = appState.currentStage;
+      const msgEl = document.getElementById(`stage-error-msg`);
+      if (!isStageComplete(cur)) {
+        if (msgEl) {
+          msgEl.textContent = `請先完成本關所有題目或選項，即可解鎖下一關！`;
+        }
+        return;
+      }
+      if (msgEl) msgEl.textContent = ``;
+      const next = Math.min(8, cur + 1);
+      if (next > appState.maxUnlockedStage) {
+        appState.maxUnlockedStage = next;
+      }
+      appState.currentStage = next;
+      persistState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function prevStage() {
+      if (appState.currentStage <= 1) return;
+      appState.currentStage -= 1;
+      persistState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectPetType(petId) {
+      if (!PET_PROFILES[petId]) return;
+      appState.petType = petId;
+      appState.answers.monthlyBudget = PET_PROFILES[petId].defaultMonthly;
+      persistState();
+      renderApp();
+    }
+
+    function selectAnswer(key, val) {
+      appState.answers[key] = val;
+      const msgEl = document.getElementById(`stage-error-msg`);
+      if (msgEl) msgEl.textContent = ``;
+      persistState();
+      renderApp();
+    }
+
+    // Dedicated dual-input slider/number sync handlers (Prevent snap-back bug)
+    function syncMonthlyFromSlider(val) {
+      const num = Math.max(0, Math.min(15000, Number(val) || 0));
+      appState.answers.monthlyBudget = num;
+      const numInput = document.getElementById(`num-monthly`);
+      if (numInput) numInput.value = num;
+      updateFinanceLiveSummary();
+      updateSidebarOnly();
+      persistState();
+    }
+
+    function syncMonthlyFromNumber(val) {
+      const num = Math.max(0, Math.min(15000, Number(val) || 0));
+      appState.answers.monthlyBudget = num;
+      const sliderInput = document.getElementById(`slider-monthly`);
+      if (sliderInput) sliderInput.value = Math.min(10000, num);
+      updateFinanceLiveSummary();
+      updateSidebarOnly();
+      persistState();
+    }
+
+    function syncReserveFromSlider(val) {
+      const num = Math.max(0, Math.min(300000, Number(val) || 0));
+      appState.answers.emergencyReserve = num;
+      const numInput = document.getElementById(`num-reserve`);
+      if (numInput) numInput.value = num;
+      updateFinanceLiveSummary();
+      updateSidebarOnly();
+      persistState();
+    }
+
+    function syncReserveFromNumber(val) {
+      const num = Math.max(0, Math.min(300000, Number(val) || 0));
+      appState.answers.emergencyReserve = num;
+      const sliderInput = document.getElementById(`slider-reserve`);
+      if (sliderInput) sliderInput.value = Math.min(150000, num);
+      updateFinanceLiveSummary();
+      updateSidebarOnly();
+      persistState();
+    }
+
+    function toggleChecklistItem(itemId) {
+      appState.checklistChecked[itemId] = !appState.checklistChecked[itemId];
+      persistState();
+      renderApp();
+    }
+
+    function setChecklistTab(tabKey) {
+      appState.activeChecklistTab = tabKey;
+      persistState();
+      renderApp();
+    }
+
+    // Inline two-step reset confirmation (No confirm())
+    function handleResetClick(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.classList.add(`btn-danger-armed`);
+        btn.textContent = `再點一次確認重置`;
+        setTimeout(function () {
+          if (btn && btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.classList.remove(`btn-danger-armed`);
+            btn.textContent = `重新評估`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.classList.remove(`btn-danger-armed`);
+      btn.textContent = `重新評估`;
+      appState = createDefaultState();
+      persistState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function exportReportFile() {
+      const profile = PET_PROFILES[appState.petType] || PET_PROFILES.cat;
+      const scores = computeScores();
+      const weakActions = buildActionPlan(scores);
+      const tpl = CHECKLIST_TEMPLATES[appState.petType] || CHECKLIST_TEMPLATES.cat;
+      const allItems = [].concat(tpl.essential, tpl.recommended, CHECKLIST_TEMPLATES.medicalLegal);
+
+      const lines = [
+        `==================================================`,
+        `寵物飼養前全維度評估與專屬準備清單`,
+        `==================================================`,
+        `評估對象：${profile.name}`,
+        `整體準備度指數：${scores.total} / 100 分`,
+        `每月常態預算設定：NT$ ${Number(appState.answers.monthlyBudget).toLocaleString()} (建議 ${profile.monthlyRecMin.toLocaleString()}–${profile.monthlyRecMax.toLocaleString()})`,
+        `緊急醫療預備金設定：NT$ ${Number(appState.answers.emergencyReserve).toLocaleString()} (建議至少 ${profile.emergencyRec.toLocaleString()})`,
+        ``,
+        `--- 各維度表現 ---`
+      ];
+      scores.dims.forEach(d => {
+        lines.push(`• ${d.label}：${d.score} / 100`);
+      });
+      lines.push(``);
+      lines.push(`--- 重點改善行動方針 ---`);
+      weakActions.forEach((act, idx) => {
+        lines.push(`${idx + 1}. [${act.priority}] ${act.title}`);
+        lines.push(`   ${act.desc}`);
+      });
+      lines.push(``);
+      lines.push(`--- 專屬準備清單 ---`);
+      allItems.forEach(item => {
+        const mark = appState.checklistChecked[item.id] ? `[x]` : `[ ]`;
+        lines.push(`${mark} ${item.text} (${item.cost})`);
+      });
+
+      const content = lines.join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `pet-adoption-readiness-plan.txt`
+        });
+      } else {
+        const blob = new Blob([content], { type: `text/plain;charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = `pet-adoption-readiness-plan.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    // =========================================================================
+    // 5. ACTION PLAN BUILDER
+    // =========================================================================
+    function buildActionPlan(scores) {
+      const profile = PET_PROFILES[appState.petType] || PET_PROFILES.cat;
+      const ans = appState.answers;
+      const actions = [];
+
+      if (Number(ans.emergencyReserve) < profile.emergencyRec) {
+        actions.push({
+          priority: `優先改善`,
+          high: true,
+          title: `補足獨立「緊急醫療預備金」至 NT$ ${profile.emergencyRec.toLocaleString()} 以上`,
+          desc: `台灣寵物無全民健保，急診與異物手術常需 NT$ 3–5 萬元且當日需付訂金。請開立獨立儲蓄帳戶並設定發薪日自動轉帳；若選擇投保寵物險，仍須留存現金支應自付額與「先付款後理賠」等待期。`
+        });
+      }
+      if (Number(ans.monthlyBudget) < profile.monthlyRecMin) {
+        actions.push({
+          priority: `財務調整`,
+          high: true,
+          title: `將每月常態預算提高至 NT$ ${profile.monthlyRecMin.toLocaleString()}–${profile.monthlyRecMax.toLocaleString()}`,
+          desc: `目前每月預算偏緊，易壓縮優質主食或定期驅蟲支出。提醒：切勿在日常驅蟲與年度健檢上省錢，這兩項是避免日後高額醫療帳單的最低成本防線。`
+        });
+      }
+      if (ans.e2 === `low` || ans.e2 === `mid`) {
+        actions.push({
+          priority: `居住風險`,
+          high: ans.e2 === `low`,
+          title: `取得房東白紙黑字寵物條款，並預留搬家溢價緩衝`,
+          desc: `切勿偷養或僅憑口頭承諾。建議準備毛孩的晶片、疫苗、絕育與居家管理說明（寵物履歷）向房東簽署附約，同時評估萬一搬家時多出 10–20% 租金的承受力。`
+        });
+      }
+      if (ans.e1 !== `high`) {
+        actions.push({
+          priority: `家庭共識`,
+          high: ans.e1 === `low`,
+          title: `接回家前完成同住者過敏測試與責任分工`,
+          desc: `避免先斬後奏。請所有同住者實際接觸目標物種確認無嚴重過敏，並白紙黑字談妥清砂／散步／醫療費用的主要負責人。`
+        });
+      }
+      if (ans.e3 !== `high`) {
+        actions.push({
+          priority: `安全防護`,
+          high: true,
+          title: `在毛孩到家「前」完成硬體安全防護`,
+          desc: profile.safetyFocus
+        });
+      }
+      if (scores.timeScore < 75) {
+        actions.push({
+          priority: `時間安排`,
+          high: ans.t1 === `low`,
+          title: `確認每日照護時段與遠行託管備案`,
+          desc: `${profile.dailyNeed} 若平日工時較長，務必先洽詢信任的親友或合法寄宿（約 NT$ 300–600/日）作為後盾，絕不讓毛孩單獨留置超過數日。`
+        });
+      }
+      if (scores.lawScore < 75) {
+        actions.push({
+          priority: `法規必修`,
+          high: false,
+          title: `補齊台灣 2025–2026 動保法規與急診醫院資訊`,
+          desc: `包含犬貓出生 4 個月內晶片登記（家貓 2026 起未辦罰 NT$ 3,000–15,000）、絕育或免絕育申報（最高罰 25 萬）、以及把住家附近 24 小時動物急診電話存入手機。`
+        });
+      }
+      if (ans.simMedical !== `best` || ans.simHousing !== `best` || ans.simBehavior !== `best`) {
+        actions.push({
+          priority: `情境強化`,
+          high: false,
+          title: `檢視突發情境應對心法：不延誤、不懲罰、不棄養`,
+          desc: `遇到異常行為先交由獸醫排除疼痛再進行正向引導；遇到搬家與醫療壓力則仰賴事前建立的預備金與履歷溝通，依《動保法》第 5 條棄養將處 NT$ 3–15 萬元罰鍰。`
+        });
+      }
+
+      if (actions.length === 0) {
+        actions.push({
+          priority: `維持優勢`,
+          high: false,
+          title: `繼續落實「到家前清單」與年度預防保健行事曆`,
+          desc: `您在各維度與危機情境均展現高度成熟與責任感！建議下載下方專屬準備清單，並把住家附近動物醫院與認養合約範本準備妥當。`
+        });
+      }
+      return actions;
+    }
+
+    // =========================================================================
+    // 6. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderStageStrip() {
+      const container = document.getElementById(`stage-strip-cells`);
+      const badge = document.getElementById(`progress-badge`);
+      if (!container) return;
+
+      if (badge) {
+        badge.textContent = `關卡 ${appState.currentStage} / 8`;
+      }
+
+      container.innerHTML = STAGE_META.map(s => {
+        const isCurrent = s.id === appState.currentStage;
+        const isUnlocked = s.id <= appState.maxUnlockedStage;
+        const isCompleted = s.id < appState.currentStage || (isUnlocked && isStageComplete(s.id) && s.id < 8 && !isCurrent);
+
+        let cls = `season-cell`;
+        if (isCurrent) cls += ` is-peak`;
+        else if (isCompleted) cls += ` is-prep`;
+        else if (isUnlocked) cls += ` is-unlocked`;
+
+        const disabledAttr = isUnlocked ? `` : `disabled`;
+        const ariaCur = isCurrent ? `aria-current="step"` : ``;
+        return `<button type="button" class="${cls}" ${disabledAttr} ${ariaCur} onclick="goToStage(${s.id})">${s.code}</button>`;
+      }).join(``);
+    }
+
+    function updateSidebarOnly() {
+      const scores = computeScores();
+      const profile = PET_PROFILES[appState.petType] || PET_PROFILES.cat;
+
+      const totalEl = document.getElementById(`side-total-score`);
+      if (totalEl) totalEl.textContent = `${scores.total} 分`;
+
+      const tagEl = document.getElementById(`side-pet-tag`);
+      if (tagEl) tagEl.textContent = `評估對象：${profile.name}`;
+
+      const metersEl = document.getElementById(`side-meters`);
+      if (metersEl) {
+        metersEl.innerHTML = scores.dims.map(d => {
+          let fillCls = `meter-fill`;
+          if (!d.ready) {
+            fillCls += ` is-warn`;
+          } else if (d.score < 50) {
+            fillCls += ` is-low`;
+          } else if (d.score < 75) {
+            fillCls += ` is-warn`;
+          }
+          const displayVal = d.ready ? `${d.score}%` : `待測`;
+          return `
+            <div class="mini-meter-row">
+              <div class="mini-meter-head">
+                <span>${d.label}</span>
+                <span class="mono-num">${displayVal}</span>
+              </div>
+              <div class="meter-track">
+                <div class="${fillCls}" style="width: ${d.ready ? d.score : 0}%"></div>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      const benchBody = document.getElementById(`side-bench-body`);
+      if (benchBody) {
+        benchBody.innerHTML = `
+          <p style="margin:0;"><strong>${profile.name}每月建議預算：</strong><span class="mono-num">NT$ ${profile.monthlyRecMin.toLocaleString()}–${profile.monthlyRecMax.toLocaleString()}</span></p>
+          <p style="margin:0;"><strong>初期一次性安家參考：</strong>${profile.setupRec}</p>
+          <p style="margin:0;"><strong>緊急醫療預備金基準：</strong><span class="mono-num">NT$ ${profile.emergencyRec.toLocaleString()}+</span>（台灣毛孩無全民健保，重症與手術常達數萬至十數萬）</p>
+          <p style="margin:0;"><strong>法規紅線：</strong>犬貓須於出生 4 個月內晶片登記（家貓 2026 起未辦罰 NT$ 3,000–15,000），棄養處 NT$ 3–15 萬元罰鍰。</p>
+        `;
+      }
+    }
+
+    function updateFinanceLiveSummary() {
+      const box = document.getElementById(`finance-live-feedback`);
+      if (!box) return;
+      const profile = PET_PROFILES[appState.petType] || PET_PROFILES.cat;
+      const mVal = Number(appState.answers.monthlyBudget) || 0;
+      const rVal = Number(appState.answers.emergencyReserve) || 0;
+
+      const mStatus = mVal >= profile.monthlyRecMin
+        ? `符合 ${profile.name} 每月常態開銷區間（NT$ ${profile.monthlyRecMin.toLocaleString()}–${profile.monthlyRecMax.toLocaleString()}）`
+        : `低於建議下限 NT$ ${profile.monthlyRecMin.toLocaleString()}，可能壓縮濕食／驅蟲品質`;
+
+      const rStatus = rVal >= profile.emergencyRec
+        ? `已達突發急診／異物手術安全線（建議 NT$ ${profile.emergencyRec.toLocaleString()} 以上）`
+        : `尚不足 NT$ ${(profile.emergencyRec - rVal).toLocaleString()}，若遇急性阻塞或住院恐面臨當日現金壓力`;
+
+      box.className = `insight-box ${(mVal >= profile.monthlyRecMin && rVal >= profile.emergencyRec) ? `` : `is-warn`}`;
+      box.innerHTML = `
+        <div class="insight-title">即時預算壓力檢核</div>
+        <p style="margin-bottom:4px;">• <strong>每月預算 NT$ ${mVal.toLocaleString()}</strong>：${mStatus}</p>
+        <p style="margin:0;">• <strong>緊急預備金 NT$ ${rVal.toLocaleString()}</strong>：${rStatus}</p>
+      `;
+    }
+
+    function renderQuestionBlock(groupKey, q) {
+      const chosen = appState.answers[q.id];
+      const letters = [`A`, `B`, `C`, `D`];
+      const optsHtml = q.options.map((opt, idx) => {
+        const isSelected = chosen === opt.value;
+        return `
+          <button type="button" class="option-btn ${isSelected ? `is-selected` : ``}" onclick="selectAnswer('${q.id}', '${opt.value}')">
+            <span class="option-marker">${letters[idx]}</span>
+            <span class="option-content">
+              <span class="option-label">${opt.label}</span>
+              ${opt.sub ? `<span class="option-sub">${opt.sub}</span>` : ``}
+            </span>
+          </button>
+        `;
+      }).join(``);
+
+      return `
+        <div class="question-block">
+          <h3 class="question-title">${q.title}</h3>
+          ${q.hint ? `<p class="question-hint">${q.hint}</p>` : ``}
+          <div class="option-list">${optsHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderStage1() {
+      const petCards = Object.keys(PET_PROFILES).map(key => {
+        const p = PET_PROFILES[key];
+        const sel = appState.petType === key;
+        return `
+          <button type="button" class="pet-pill ${sel ? `is-selected` : ``}" onclick="selectPetType('${key}')">
+            <span class="pet-pill-title">${p.name}</span>
+            <span class="pet-pill-sub">${p.sub}</span>
+          </button>
+        `;
+      }).join(``);
+
+      const qHtml = QUESTIONS.time.map(q => renderQuestionBlock(`time`, q)).join(``);
+      const profile = PET_PROFILES[appState.petType] || PET_PROFILES.cat;
+
+      return `
+        <div class="card is-interactive">
+          <span class="stage-badge">${STAGE_META[0].group}</span>
+          <h2>關卡 1：時間安排與長期陪伴</h2>
+          <p>先選擇您計畫飼養的毛孩種類，系統會自動帶入對應的每日照護時數、成本基準與準備清單。</p>
+
+          <div class="pet-selector-grid" role="group" aria-label="選擇預計飼養的寵物種類">
+            ${petCards}
+          </div>
+
+          <div class="insight-box" style="margin-top:0; margin-bottom: var(--space-lg);">
+            <div class="insight-title">${profile.name}作息提醒</div>
+            <p style="margin:0;">${profile.dailyNeed}</p>
+          </div>
+
+          <div class="question-stack">${qHtml}</div>
+          ${renderStageFooter(1)}
+        </div>
+      `;
+    }
+
+    function renderStage2() {
+      const profile = PET_PROFILES[appState.petType] || PET_PROFILES.cat;
+      const mVal = Number(appState.answers.monthlyBudget) || 0;
+      const rVal = Number(appState.answers.emergencyReserve) || 0;
+      const qHtml = QUESTIONS.finance.map(q => renderQuestionBlock(`finance`, q)).join(``);
+
+      return `
+        <div class="card is-interactive">
+          <span class="stage-badge">${STAGE_META[1].group}</span>
+          <h2>關卡 2：經濟能力與醫療預備金</h2>
+          <p>台灣寵物醫療無全民健保。除了計算每月常態支出（飼料、耗材、驅蟲），更需預留突發急診與慢性病資金。</p>
+
+          <div class="question-block" style="margin-bottom: var(--space-lg);">
+            <h3 class="question-title">互動預算試算：調整您目前的預備額度</h3>
+            <p class="question-hint">參考基準：${profile.name}每月常態約 NT$ ${profile.monthlyRecMin.toLocaleString()}–${profile.monthlyRecMax.toLocaleString()}；常見急診手術（如異物阻塞／導尿）約 NT$ 10,000–50,000+。</p>
+
+            <div class="budget-grid">
+              <div class="input-group">
+                <label class="input-label" for="num-monthly">每月固定生活預算（NT$）</label>
+                <div class="input-row">
+                  <div class="range-wrap">
+                    <label class="num-field-label" for="slider-monthly">滑桿快調（0 – 10,000）</label>
+                    <input type="range" id="slider-monthly" min="0" max="10000" step="100" value="${Math.min(10000, mVal)}" oninput="syncMonthlyFromSlider(this.value)">
+                  </div>
+                  <div class="num-field-wrap">
+                    <label class="num-field-label" for="num-monthly">精確金額</label>
+                    <input type="number" id="num-monthly" min="0" max="15000" step="100" value="${mVal}" oninput="syncMonthlyFromNumber(this.value)">
+                  </div>
+                </div>
+              </div>
+
+              <div class="input-group">
+                <label class="input-label" for="num-reserve">緊急醫療預備金（NT$）</label>
+                <div class="input-row">
+                  <div class="range-wrap">
+                    <label class="num-field-label" for="slider-reserve">滑桿快調（0 – 150,000）</label>
+                    <input type="range" id="slider-reserve" min="0" max="150000" step="1000" value="${Math.min(150000, rVal)}" oninput="syncReserveFromSlider(this.value)">
+                  </div>
+                  <div class="num-field-wrap">
+                    <label class="num-field-label" for="num-reserve">精確金額</label>
+                    <input type="number" id="num-reserve" min="0" max="300000" step="1000" value="${rVal}" oninput="syncReserveFromNumber(this.value)">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="finance-live-feedback"></div>
+          </div>
+
+          <div class="question-stack">${qHtml}</div>
+          ${renderStageFooter(2)}
+        </div>
+      `;
+    }
+
+    function renderStage3() {
+      const profile = PET_PROFILES[appState.petType] || PET_PROFILES.cat;
+      const qHtml = QUESTIONS.env.map(q => renderQuestionBlock(`env`, q)).join(``);
+
+      return `
+        <div class="card is-interactive">
+          <span class="stage-badge">${STAGE_META[2].group}</span>
+          <h2>關卡 3：居住環境與同住者共識</h2>
+          <p>多數棄養並非不愛，而是同住者反對、過敏未測、房東禁養或未做防護導致墜樓／中毒意外。</p>
+          <div class="insight-box" style="margin-top:0; margin-bottom: var(--space-lg);">
+            <div class="insight-title">${profile.name}居家環境重點</div>
+            <p style="margin:0;">${profile.safetyFocus}</p>
+          </div>
+          <div class="question-stack">${qHtml}</div>
+          ${renderStageFooter(3)}
+        </div>
+      `;
+    }
+
+    function renderStage4() {
+      const letters = [`A`, `B`, `C`];
+      const qHtml = QUESTIONS.law.map(q => {
+        const chosen = appState.answers[q.id];
+        const optsHtml = q.options.map((opt, idx) => {
+          let cls = `option-btn`;
+          if (chosen) {
+            if (opt.correct) cls += ` is-correct-reveal`;
+            else if (chosen === opt.value && !opt.correct) cls += ` is-danger-reveal`;
+          }
+          return `
+            <button type="button" class="${cls}" onclick="selectAnswer('${q.id}', '${opt.value}')">
+              <span class="option-marker">${letters[idx]}</span>
+              <span class="option-content">
+                <span class="option-label">${opt.label}</span>
+              </span>
+            </button>
+          `;
+        }).join(``);
+
+        const chosenOpt = q.options.find(o => o.value === chosen);
+        const explainHtml = chosen ? `
+          <div class="insight-box ${chosenOpt && chosenOpt.correct ? `` : `is-warn`}">
+            <div class="insight-title">${chosenOpt && chosenOpt.correct ? `答對了！法規與照護解析` : `觀念修正與法規解析`}</div>
+            <p style="margin:0;">${q.explain}</p>
+          </div>
+        ` : ``;
+
+        return `
+          <div class="question-block">
+            <h3 class="question-title">${q.title}</h3>
+            <div class="option-list">${optsHtml}</div>
+            ${explainHtml}
+          </div>
+        `;
+      }).join(``);
+
+      return `
+        <div class="card is-interactive">
+          <span class="stage-badge">${STAGE_META[3].group}</span>
+          <h2>關卡 4：照護常識與台灣動保法規</h2>
+          <p>點選答案即可即時查看 2025–2026 台灣最新法規與獸醫急診守則，避免觸法罰鍰或延誤就醫。</p>
+          <div class="question-stack">${qHtml}</div>
+          ${renderStageFooter(4)}
+        </div>
+      `;
+    }
+
+    function renderSimulationStage(stageNum) {
+      const sim = SIMULATIONS[stageNum];
+      const chosen = appState.answers[sim.key];
+      const letters = [`A`, `B`, `C`];
+
+      const benchHtml = sim.benchmarks.map(b => `
+        <div class="cost-mini-tile">
+          <div class="cost-mini-label">${b.label}</div>
+          <div class="cost-mini-val">${b.val}</div>
+        </div>
+      `).join(``);
+
+      const optsHtml = sim.options.map((opt, idx) => {
+        let cls = `option-btn`;
+        if (chosen === opt.value) {
+          if (opt.tone === `ok`) cls += ` is-correct-reveal`;
+          else if (opt.tone === `warn`) cls += ` is-warn-reveal`;
+          else cls += ` is-danger-reveal`;
+        }
+        return `
+          <button type="button" class="${cls}" onclick="selectAnswer('${sim.key}', '${opt.value}')">
+            <span class="option-marker">${letters[idx]}</span>
+            <span class="option-content">
+              <span class="option-label">${opt.label}</span>
+              <span class="option-sub">${opt.sub}</span>
+            </span>
+          </button>
+        `;
+      }).join(``);
+
+      const chosenOpt = sim.options.find(o => o.value === chosen);
+      let feedbackHtml = ``;
+      if (chosenOpt) {
+        const boxTone = chosenOpt.tone === `ok` ? `` : (chosenOpt.tone === `warn` ? `is-warn` : `is-alert`);
+        feedbackHtml = `
+          <div class="insight-box ${boxTone}">
+            <div class="insight-title">${chosenOpt.feedbackTitle}</div>
+            <p style="margin:0;">${chosenOpt.feedbackText}</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="card is-interactive">
+          <span class="stage-badge is-sim">${sim.badge}</span>
+          <h2>關卡 ${stageNum}：${sim.title}</h2>
+
+          <div class="scenario-brief">
+            <p class="scenario-quote">${sim.story}</p>
+            <div class="cost-reference-strip">${benchHtml}</div>
+          </div>
+
+          <h3 class="question-title" style="margin-bottom: var(--space-sm);">面對這個真實突發考驗，您的處置決策是？</h3>
+          <div class="option-list">${optsHtml}</div>
+          ${feedbackHtml}
+          ${renderStageFooter(stageNum)}
+        </div>
+      `;
+    }
+
+    function renderSvgDimensionChart(dims) {
+      const width = 520;
+      const rowH = 38;
+      const topPad = 24;
+      const height = topPad + dims.length * rowH + 24;
+      const labelW = 128;
+      const barMaxW = 320;
+      const targetX = labelW + barMaxW * 0.75; // 75分及格基準線
+
+      const rows = dims.map((d, idx) => {
+        const y = topPad + idx * rowH;
+        const barW = Math.max(4, (d.score / 100) * barMaxW);
+        const colorVar = d.score >= 75 ? `var(--data-1)` : (d.score >= 55 ? `var(--data-2)` : `var(--error)`);
+        return `
+          <g>
+            <text x="${labelW - 10}" y="${y + 18}" text-anchor="end" fill="var(--on-surface)" font-size="13" font-weight="600" font-family="var(--font-body)">${d.label}</text>
+            <rect x="${labelW}" y="${y + 4}" width="${barMaxW}" height="18" rx="6" fill="var(--surface-container-high)"></rect>
+            <rect x="${labelW}" y="${y + 4}" width="${barW}" height="18" rx="6" fill="${colorVar}"></rect>
+            <text x="${labelW + barMaxW + 10}" y="${y + 18}" fill="var(--on-surface)" font-size="13" font-weight="700" font-family="var(--font-label)">${d.score}</text>
+          </g>
+        `;
+      }).join(``);
+
+      return `
+        <div class="chart-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="六大維度準備度分數長條圖">
+            <rect x="${targetX}" y="${topPad - 8}" width="${barMaxW * 0.25}" height="${dims.length * rowH + 8}" fill="var(--primary)" fill-opacity="0.09" rx="4"></rect>
+            <line x1="${targetX}" y1="${topPad - 10}" x2="${targetX}" y2="${topPad + dims.length * rowH + 2}" stroke="var(--outline)" stroke-dasharray="4 3" stroke-width="1.5"></line>
+            <text x="${targetX}" y="${topPad - 13}" text-anchor="middle" fill="var(--secondary)" font-size="11" font-family="var(--font-label)">75 穩健線</text>
+            ${rows}
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderStage8() {
+      const profile = PET_PROFILES[appState.petType] || PET_PROFILES.cat;
+      const scores = computeScores();
+      const weakActions = buildActionPlan(scores);
+
+      let tierLabel = `高度就緒・可規劃迎接毛孩`;
+      let tierCls = `tier-pill`;
+      let verdictText = `您在時間分配、財務預備、居住安全、台灣法規及三大危機情境中皆展現成熟考量。請下載下方專屬準備清單，並按部就班完成接回前的硬體與醫療建檔。`;
+      if (scores.total < 60) {
+        tierLabel = `暫緩領養・優先補足關鍵缺口`;
+        tierCls = `tier-pill is-alert`;
+        verdictText = `目前尚有多項高風險缺口（如醫療預備金不足、同住／租屋未穩或面對突發事件傾向延誤／退縮）。強烈建議先暫緩領養，依下方「改善行動方針」逐一打底後再迎接新生命。`;
+      } else if (scores.total < 80) {
+        tierLabel = `基本具備・建議先補強弱項再出發`;
+        tierCls = `tier-pill is-warn`;
+        verdictText = `您已有不錯的飼養意願與基礎條件，但仍有 1–2 個關鍵環節可能成為日後棄養或財務壓力源。建議先完成下方建議行動，再正式簽署認養合約。`;
+      }
+
+      const actionsHtml = weakActions.map(act => `
+        <div class="action-item ${act.high ? `is-high-priority` : ``}">
+          <div class="action-item-tag">${act.priority}</div>
+          <h3 style="margin-bottom:4px;">${act.title}</h3>
+          <p style="font-size: var(--label-size); color: var(--on-surface-variant); margin:0;">${act.desc}</p>
+        </div>
+      `).join(``);
+
+      // Build species-specific checklist
+      const tpl = CHECKLIST_TEMPLATES[appState.petType] || CHECKLIST_TEMPLATES.cat;
+      const allItems = [].concat(tpl.essential, tpl.recommended, CHECKLIST_TEMPLATES.medicalLegal);
+      const checkedCount = allItems.filter(i => appState.checklistChecked[i.id]).length;
+
+      function renderCheckGroup(title, items) {
+        const rows = items.map(item => {
+          const isChecked = Boolean(appState.checklistChecked[item.id]);
+          return `
+            <label class="check-row ${isChecked ? `is-checked` : ``}">
+              <input type="checkbox" ${isChecked ? `checked` : ``} onchange="toggleChecklistItem('${item.id}')">
+              <span class="check-text">
+                <span>${item.text}</span>
+                <span class="check-cost">${item.cost}</span>
+              </span>
+            </label>
+          `;
+        }).join(``);
+        return `
+          <div class="checklist-panel">
+            <h3>${title}</h3>
+            <div>${rows}</div>
+          </div>
+        `;
+      }
+
+      const tab = appState.activeChecklistTab || `all`;
+      const showEss = tab === `all` || tab === `essential`;
+      const showRec = tab === `all` || tab === `recommended`;
+      const showMed = tab === `all` || tab === `medical`;
+
+      return `
+        <div class="question-stack">
+          <!-- Single Pale-Leaf Highlight Card per Canopy Design System -->
+          <div class="card is-leaf-highlight">
+            <span class="stage-badge">評估完成 ・ ${profile.name}飼養準備報告</span>
+            <div class="score-hero-row">
+              <span class="score-big">${scores.total} <span style="font-size:1.1rem; font-weight:500;">/ 100 分</span></span>
+              <span class="${tierCls}">${tierLabel}</span>
+            </div>
+            <p>${verdictText}</p>
+            <div style="display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-top:var(--space-md);">
+              <button type="button" class="btn btn-primary" onclick="exportReportFile()">下載專屬評估與清單 (.txt)</button>
+              <button type="button" class="btn btn-secondary" onclick="goToStage(1)">回頭調整關卡作答</button>
+            </div>
+          </div>
+
+          <!-- Dimension Breakdown + Budget Summary -->
+          <div class="result-grid">
+            <div class="card">
+              <p class="kicker">六維度準備度分佈</p>
+              <h3>各項指標與 75 分穩健基準</h3>
+              ${renderSvgDimensionChart(scores.dims)}
+            </div>
+
+            <div class="card">
+              <p class="kicker">財務與法規核心摘要</p>
+              <h3>${profile.name}預算現況對照</h3>
+              <div style="display:flex; flex-direction:column; gap:var(--space-md); margin-top:var(--space-md);">
+                <div class="cost-mini-tile" style="background: var(--background);">
+                  <div class="cost-mini-label">您的每月預算 vs 建議區間</div>
+                  <div class="cost-mini-val" style="font-size:1.15rem; color: var(--primary);">NT$ ${Number(appState.answers.monthlyBudget).toLocaleString()} <span style="font-size:0.75rem; color:var(--on-surface-variant);">(建議 ${profile.monthlyRecMin.toLocaleString()}–${profile.monthlyRecMax.toLocaleString()})</span></div>
+                </div>
+                <div class="cost-mini-tile" style="background: var(--background);">
+                  <div class="cost-mini-label">您的緊急預備金 vs 急診基準</div>
+                  <div class="cost-mini-val" style="font-size:1.15rem;">NT$ ${Number(appState.answers.emergencyReserve).toLocaleString()} <span style="font-size:0.75rem; color:var(--on-surface-variant);">(建議 ${profile.emergencyRec.toLocaleString()}+)</span></div>
+                </div>
+                <div class="cost-mini-tile" style="background: var(--background);">
+                  <div class="cost-mini-label">初期一次性安家參考</div>
+                  <div class="cost-mini-val" style="font-size:0.95rem; color:var(--on-surface);">${profile.setupRec}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Personalized Weaknesses & Action Plan -->
+          <div class="card">
+            <p class="kicker">弱項診斷與具體行動方針</p>
+            <h2>接下來請優先完成的改善步驟</h2>
+            <div class="action-plan-list">${actionsHtml}</div>
+          </div>
+
+          <!-- Personalized Interactive Checklist -->
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+              <div>
+                <p class="kicker">為您量身生成</p>
+                <h2 style="margin:0;">專屬「${profile.name}」領養／飼養準備清單</h2>
+              </div>
+              <span class="strip-progress-text">已備妥 ${checkedCount} / ${allItems.length} 項</span>
+            </div>
+
+            <div class="checklist-tabs" role="tablist" aria-label="清單分類篩選">
+              <button type="button" class="btn btn-sm ${tab === `all` ? `btn-primary` : `btn-secondary`}" onclick="setChecklistTab('all')">全部顯示</button>
+              <button type="button" class="btn btn-sm ${tab === `essential` ? `btn-primary` : `btn-secondary`}" onclick="setChecklistTab('essential')">必備用品</button>
+              <button type="button" class="btn btn-sm ${tab === `recommended` ? `btn-primary` : `btn-secondary`}" onclick="setChecklistTab('recommended')">建議提升</button>
+              <button type="button" class="btn btn-sm ${tab === `medical` ? `btn-primary` : `btn-secondary`}" onclick="setChecklistTab('medical')">醫療與法定待辦</button>
+            </div>
+
+            <div class="checklist-group-grid">
+              ${showEss ? renderCheckGroup(`① 必備基礎用品`, tpl.essential) : ``}
+              ${showRec ? renderCheckGroup(`② 建議生活品質提升`, tpl.recommended) : ``}
+              ${showMed ? renderCheckGroup(`③ 到家前後醫療與法規待辦`, CHECKLIST_TEMPLATES.medicalLegal) : ``}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStageFooter(stageNum) {
+      const complete = isStageComplete(stageNum);
+      const nextLabel = stageNum === 7 ? `完成模擬，生成專屬總報告 →` : `完成本關，解鎖下一關 →`;
+      return `
+        <div class="stage-footer">
+          <span class="inline-status-msg" id="stage-error-msg">${complete ? `` : ``}</span>
+          <div class="stage-footer-btns">
+            ${stageNum > 1 ? `<button type="button" class="btn btn-secondary" onclick="prevStage()">← 上一關</button>` : ``}
+            <button type="button" class="btn btn-primary" onclick="advanceStage()">${nextLabel}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      renderStageStrip();
+      updateSidebarOnly();
+
+      const canvas = document.getElementById(`stage-canvas`);
+      if (!canvas) return;
+
+      const s = appState.currentStage;
+      if (s === 1) canvas.innerHTML = renderStage1();
+      else if (s === 2) {
+        canvas.innerHTML = renderStage2();
+        updateFinanceLiveSummary();
+      }
+      else if (s === 3) canvas.innerHTML = renderStage3();
+      else if (s === 4) canvas.innerHTML = renderStage4();
+      else if (s === 5 || s === 6 || s === 7) canvas.innerHTML = renderSimulationStage(s);
+      else canvas.innerHTML = renderStage8();
+    }
+
+    // =========================================================================
+    // 7. BOOTSTRAP
+    // =========================================================================
+    async function initApp() {
+      await restoreState();
+      renderApp();
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
